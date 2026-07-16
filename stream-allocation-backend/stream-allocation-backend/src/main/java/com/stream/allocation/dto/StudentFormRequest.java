@@ -43,6 +43,14 @@ public class StudentFormRequest {
      */
     private Stream chosenStream;
 
+    /**
+     * ONLY meaningful when chosenStream resolves to MANAGEMENT: the student may
+     * request one of the streams ranked above their natural eligibility instead,
+     * for an additional fee (see ManagementQuotaFees). Null means "no upgrade
+     * requested - plain Management Quota".
+     */
+    private Stream requestedUpgradeStream;
+
     /** "Recheck" checkbox on the form. */
     private boolean recheck;
 }

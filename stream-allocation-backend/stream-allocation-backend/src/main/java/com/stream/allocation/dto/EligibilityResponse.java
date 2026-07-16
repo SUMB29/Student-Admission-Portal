@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -27,4 +28,15 @@ public class EligibilityResponse {
 
     /** Full set of stream values the final "chosenStream" is allowed to be. */
     private List<Stream> allowedChoices;
+
+    /**
+     * If the student ends up going through Management Quota, these are the
+     * streams ranked ABOVE what they were naturally eligible for - they may
+     * request one of these instead, for an additional fee (see upgradeFees).
+     * Empty if the student's natural eligibility is already the top stream (CS).
+     */
+    private List<Stream> managementQuotaUpperStreamOptions;
+
+    /** Fee payable for each stream if requested as a Management Quota upgrade. */
+    private Map<Stream, Double> upgradeFees;
 }

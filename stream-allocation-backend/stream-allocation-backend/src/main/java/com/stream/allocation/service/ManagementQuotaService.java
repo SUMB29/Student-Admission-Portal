@@ -97,7 +97,7 @@ public class ManagementQuotaService {
                 .ifPresent(r -> recheckRepository.deleteById(r.getId()));
 
         return new StudentResponse(student.getId(), student.getName(), student.getAge(), student.getPercentage(),
-                target, false, "Management quota applicant approved into " + target + ".");
+                target, false, null, null, "Management quota applicant approved into " + target + ".");
     }
 
     private void copyFields(StudentBase source, StudentBase target) {

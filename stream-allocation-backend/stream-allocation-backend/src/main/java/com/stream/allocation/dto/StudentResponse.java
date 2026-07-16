@@ -15,5 +15,10 @@ public class StudentResponse {
     private double percentage;
     private Stream allocatedStream;
     private boolean recheckRequested;
+
+    /** Set only for Management Quota submissions where a paid upgrade was requested. */
+    private Stream requestedUpgradeStream;
+    private Double upgradeFee;
+
     private String message;
 }

@@ -73,7 +73,7 @@ public class RecheckService {
         propagateToStreamTable(recheck, student.getAllocatedStream());
 
         return new StudentResponse(student.getId(), student.getName(), age, result.percentage(),
-                student.getAllocatedStream(), true, "Recheck applied and propagated to user record.");
+                student.getAllocatedStream(), true, null, null, "Recheck applied and propagated to user record.");
     }
 
     private void copyCorrectedFields(StudentBase source, StudentBase target) {

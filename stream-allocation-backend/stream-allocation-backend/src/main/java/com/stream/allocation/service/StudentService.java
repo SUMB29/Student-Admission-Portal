@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,7 @@ public class StudentService {
         MarksCalculator.Result result = MarksCalculator.compute(req.getBoard(), req.getSubjectMarks());
 
         StreamEligibilityCalculator.Window window = eligibilityCalculator.windowFor(result.percentage());
+        List<Stream> upperOptions = eligibilityCalculator.upperStreamsFor(window.primaryStream());
 
         return new EligibilityResponse(
                 age,
@@ -46,7 +48,9 @@ public class StudentService {
                 result.percentage(),
                 window.primaryStream(),
                 window.fallbackOptions(),
-                window.allowedChoices().stream().toList()
+                window.allowedChoices().stream().toList(),
+                upperOptions,
+                ManagementQuotaFees.allFees()
         );
     }
 
@@ -74,6 +78,23 @@ public class StudentService {
                                 + percentage + "%. Allowed: " + window.allowedChoices());
             }
             finalStream = req.getChosenStream();
+        }
+
+        // ---- validate the optional paid-upgrade request (only meaningful for Management Quota) ----
+        Stream requestedUpgradeStream = req.getRequestedUpgradeStream();
+        Double upgradeFee = null;
+        if (requestedUpgradeStream != null) {
+            if (finalStream != Stream.MANAGEMENT) {
+                throw new InvalidStreamChoiceException(
+                        "requestedUpgradeStream only applies when opting for Management Quota.");
+            }
+            List<Stream> upperOptions = eligibilityCalculator.upperStreamsFor(window.primaryStream());
+            if (!upperOptions.contains(requestedUpgradeStream)) {
+                throw new InvalidStreamChoiceException(
+                        "requestedUpgradeStream " + requestedUpgradeStream
+                                + " is not above this student's natural eligibility. Allowed: " + upperOptions);
+            }
+            upgradeFee = ManagementQuotaFees.feeFor(requestedUpgradeStream);
         }
 
         // ---- 2a) always save to the master "users" table ----
@@ -112,6 +133,8 @@ public class StudentService {
                 populateBase(doc, req, age, result, finalStream);
                 doc.setOriginalStudentId(student.getId());
                 doc.setStatus(RequestStatus.PENDING);
+                doc.setRequestedUpgradeStream(requestedUpgradeStream);
+                doc.setUpgradeFee(upgradeFee);
                 managementQuotaRepository.save(doc);
             }
         }
@@ -128,12 +151,16 @@ public class StudentService {
         String message = finalStream == Stream.MANAGEMENT
                 ? "Not eligible for any stream by marks alone - forwarded to Management Quota for review."
                 : "Allocated to " + finalStream + ".";
+        if (requestedUpgradeStream != null) {
+            message += " Requested upgrade to " + requestedUpgradeStream + " - if approved, a fee of "
+                    + upgradeFee + " will apply.";
+        }
         if (req.isRecheck()) {
             message += " Recheck request also recorded.";
         }
 
         return new StudentResponse(student.getId(), student.getName(), age, percentage, finalStream,
-                req.isRecheck(), message);
+                req.isRecheck(), requestedUpgradeStream, upgradeFee, message);
     }
 
     private void populateBase(StudentBase target, StudentFormRequest req, int age,
